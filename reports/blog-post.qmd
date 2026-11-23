@@ -1,5 +1,14 @@
 ---
-title: "Untitled"
+title: "EDS 222: Final Blog Post"
+subtitle: "Analyzing Nitrate Contamination in California Groundwater Wells"
+date: 12-10-2026
+author: "Ethan Mathews"
 format: html
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
+
+
 
