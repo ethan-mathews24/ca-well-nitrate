@@ -1,0 +1,514 @@
+## 1. Your question and data
+
+1. State your question in one sentence. If it changed since your exploratory analysis, briefly explain how and why.
+ 
+    How does well depth relate to average nitrate concentration in California’s domestic and monitoring wells?
+
+
+2. context for your question: why it matters, to whom, and what is already known about it. 
+
+    Domestic wells supply drinking water to as estimated 2 million Californians, many of them in rural and agricultural communities that are not connected to a public water system (Shelton, 2024). Unlike monitoring wells within public systems, domestic wells are not regulated, so no agency requires owners to test or treat their water. This matters for nitrate in particular because the EPA's 10 mg/L nitrate-nitrogen standard exists to protect infants from methemoglobinemia, and nitrate from fertilizer and manure is one of the most widespread groundwater contaminants in California's agricultural regions (EPA, 2026). Shallow aquifers face significant variations in contamination driven by geography, depth, and local land use (The California State Water Resources Control Board, 2025). The California State Water Resources Control Board along with well owners or county officials would decide where to focus nitrate regulation to avoid these issues.
+
+     From this analysis, new programs could require growers and the agricultural industry to change fertlizer practices, city planners could reconsider zoning designations for industrial facilities, and also where Water Managers can direct managed aquifer recharge. A rising trend would suggest current policies are not enough, while a declining trend would suggest that enough is being done and resources could be diverted elsewhere.
+
+
+3. Describe your data in a few sentences: the source, who collected it and how, what one row represents, and the response variable you're most interested in.
+
+    The Groundwater Ambient Monitoring and Assessment Program (GAMA) is based on interagency collaboration with the State and Regional Water Boards, Department of Water Resources, Department of Pesticide Regulation, U.S. Geological Survey, Lawrence Livermore National Laboratory, University of California, California State University, and cooperation with local water agencies and well owners, all of which have contributed to this dataset to some degree. GAMA combines several sources rather than using one sampling design because each source has a different purpose, such as regulatory compliance and baseline assessment. This shapes which wells get sampled.
+
+
+4. Include the one figure from your exploratory analysis (or create a new one) that best shows the relationship between your response and explanatory variables.
+
+--------- Cleaning Data
+
+```{r}
+# Load in Packages
+library(tidyverse)
+library(lubridate)
+library(sf)
+library(tmap)
+library(terra)
+
+# Load in Data
+df <- read_csv('data/GAMA_wells/WELL_NO3N.csv')
+
+land_df <- rast('data/Annual_NLCD_LndCov_2025_CU_C1V2/Annual_NLCD_LndCov_2025_CU_C1V2.tif')
+
+```
+
+```{r}
+
+# Create a list of unnecessary rows
+remove_cols <- c(
+    "GM_TOP_DEPTH_OF_SCREEN_FT", 
+    "GM_BOTTOM_DEPTH_OF_SCREEN_FT", 
+    "GM_ALTWELL_ID1", 
+    "GM_ALTWELL_ID2", 
+    "GM_ALTWELL_ID3", 
+    "SRC_RESULT_MODIFIER", 
+    "SRC_RESULT", 
+    "SRC_CHEMICAL_UNITS",
+    "SRC_REPORTING_LIMIT", 
+    "SRC_SAMP_COLLECTION_DATE", 
+    "SRC_SAMP_COLLECTION_TIME",
+    "SRC_ANALYSIS_DATE", 
+    "SRC_ANALYTICAL_METHOD", 
+    "SRC_LAB_NOTE", 
+    "SRC_LATITUDE",
+    "SRC_LONGITUDE", 
+    "SRC_DATUM", 
+    "SRC_WELL_DEPTH_FT", 
+    "SRC_TOP_DEPTH_OF_SCREEN_FT",
+    "SRC_BOTTOM_DEPTH_OF_SCREEN_FT", 
+    "SRC_WELL_CATEGORY")
+
+# Remove unnecessary columns from dataframe
+df_clean <- df |> 
+
+# Remove nitrite rows mislabeled as nitrate 
+  filter(is.na(SRC_CHEMICAL) | SRC_CHEMICAL != "Nitrogen, Nitrite-N") |>
+
+# Remove irrelevant columns to reduce computational load
+  select(-all_of(remove_cols)) |>
+
+# Select domestic and monitoring wells
+  filter(GM_WELL_CATEGORY == "Domestic" | GM_WELL_CATEGORY == "Monitoring") |>
+
+# Create time columns that will help filter the data
+  mutate(
+    DATE = mdy(GM_SAMP_COLLECTION_DATE),
+    YEAR = as.integer(year(DATE)),
+    MONTH = as.integer(month(DATE)),
+    DEPTH_MISSING = is.na(GM_WELL_DEPTH_FT) | GM_WELL_DEPTH_FT <= 0,
+    NON_RECORD = GM_RESULT_MODIFIER %in% c("NA", ">")
+  )
+
+```
+
+```{r}
+
+# Remove missingness and invalid inputs in the df
+well_na <- df_clean |> 
+
+# Change the NON_RECORD values to 0 into the GM_RESULT col.
+  mutate(GM_RESULT = if_else(NON_RECORD, 0, GM_RESULT)) |> 
+
+# Remove all rows where the DEPTH_MISSING variable is true
+  filter(!DEPTH_MISSING) |> 
+
+# Drop NAs in GM_RESULT
+  drop_na(GM_RESULT) |>
+
+# Filter the years to a more relevant timeline
+  filter(YEAR >= 2010, YEAR <= 2025)
+
+```
+
+```{r}
+
+# Collapse the double reported wells into one row
+well_clean <- well_na |> 
+
+# put rows from the same well on the same date into one group
+  group_by(GM_WELL_ID, DATE) |> 
+
+  summarize(
+    GM_RESULT = mean(GM_RESULT), # averages the duplicate results into one value
+      across(c(GM_WELL_CATEGORY, GM_WELL_DEPTH_FT, GM_LATITUDE, GM_LONGITUDE), first), # keeps them by taking the first value in each group
+      .groups = "drop" # remov the grouping for next analysis
+  )
+
+```
+
+```{r}
+
+# New df with one row per well
+gw_wells <- well_clean |>
+
+# Group by well id to calculate average
+  group_by(GM_WELL_ID) |>
+
+# Calculate statistics amongst wells
+  summarize(
+    WELL_CAT = first(GM_WELL_CATEGORY),
+    DEPTH_FT = first(GM_WELL_DEPTH_FT),
+    LAT = first(GM_LATITUDE),
+    LON = first(GM_LONGITUDE),
+    N_SAMPLES = n(),
+    NITRATE_AVG = mean(GM_RESULT),
+    NITRATE_MED = median(GM_RESULT),
+    EXCEED_EPA = any(NITRATE_AVG > 10),
+    .groups = "drop"
+  )
+```
+
+
+---------- Figures (Exploratory)
+
+```{r}
+# Bad plot
+ggplot(gw_wells, aes(x = DEPTH_FT, y = NITRATE_AVG, color = WELL_CAT)) + 
+    geom_point() +
+    ylim(0, 75) +
+    xlim(0, 1800) +
+    theme_bw() +
+    scale_color_manual(values = c("Domestic" = "firebrick", "Monitoring" = "dodgerblue"),
+                     labels = c("Domestic", "Monitoring")) + 
+   labs(color = "Well Category",
+   y = "Average Nitrate", 
+   x = "Depth (ft)", 
+   color = "Well Category")
+
+```
+
+```{r}
+# Better plot
+ggplot(gw_wells, aes(x = DEPTH_FT, y = NITRATE_AVG, color = WELL_CAT)) +
+  geom_point(alpha = 0.3) +
+  geom_hline(yintercept = 10, linetype = "dashed", color = "red") +
+  scale_x_log10() +
+  scale_y_log10() +
+  scale_color_manual(values = c("Domestic" = "firebrick", "Monitoring" = "dodgerblue")) +
+  labs(title = "Nitrate vs. Well Depth in California Domestic and Monitoring Wells",
+       x = "Well depth (ft, log scale)",
+       y = "Nitrate as N (mg/L, log scale)",
+       caption = "Dashed line = EPA limit (10 mg/L). Source: GAMA.") +
+  theme_bw() +
+  annotate(geom = "text", x = 35, y = 17, label = "EPA Threshold", color = "red")
+```
+
+
+------ Spatial Aspect 
+
+```{r}
+# Convert to Sf object
+wells_sf <- gw_wells |>
+  drop_na(LAT, LON) |>
+  st_as_sf(coords = c("LON", "LAT"), crs = 4269) |>
+  st_transform(3310)
+```
+
+```{r}
+
+# create bounding box to reduce computational load
+ca_bbox <- st_bbox(c(xmin = -124.410607, ymin = 32.534231, xmax = -114.134458, ymax= 42.009659), crs = st_crs(4326)) |> 
+  st_as_sfc() |> 
+  st_transform(crs = st_crs(land_df))
+
+# crop to california 
+ca_land <- crop(land_df, vect(ca_bbox))
+
+# reproject
+ca_land <- project(ca_land, "EPSG:3310", method = "near")
+
+```
+
+
+```{r}
+
+crs(ca_land) == crs(wells_sf) # CRSs match 
+
+if (st_crs(ca_land) != st_crs(wells_sf)) {
+  warning("CRSs' do not match, fix them!")
+}
+
+```
+
+```{r}
+# see the spead of pixels in each category so we can determine what the general grouping will be
+freq(ca_land)
+```
+
+```{r}
+
+# Extract the land-cover class at each well
+land_cover <- extract(ca_land, vect(wells_sf))
+
+# NLCD classes counted as agricultural
+# Grassland/Herbaceous is included as a proxy for grazing land
+ag_classes <- c("Pasture/Hay", "Cultivated Crops", "Grassland/Herbaceous")
+
+wells_sf <- wells_sf |> 
+  mutate(
+    land_cover_class = as.character(land_cover[["NLCD Land Cover Class"]]), 
+    LAND_USE = case_when(
+      is.na(land_cover_class) ~ "NA", 
+      land_cover_class %in% ag_classes ~ "Agricultural",
+      TRUE ~ "Non-agricultural"
+    ), 
+    LAND_USE = factor(LAND_USE, levels = c("Non-agricultural", "Agricultural")))
+
+wells_sf |>
+  st_drop_geometry() |>
+  count(LAND_USE)
+
+```
+
+```{r}
+# prepare data for modeling and plotting
+n_start <- nrow(wells_sf)
+
+# clean dataset for modeling 
+model_df <- wells_sf |> 
+  st_drop_geometry() |> 
+  drop_na(WELL_CAT, DEPTH_FT, LAND_USE, NITRATE_AVG) |> 
+  filter(NITRATE_AVG > 0, DEPTH_FT > 0) |> 
+  mutate(
+    WELL_CAT = factor(WELL_CAT, levels = c("Domestic", "Monitoring")), 
+    EXCEED_EPA = as.integer(NITRATE_AVG > 10),  # 1 = exceeds 10 mg/L standard
+    DEPTH_100FT = DEPTH_FT / 100)               # depth effect per 100 ft   
+```
+
+```{r}
+n_start - nrow(model_df)        # wells removed for missing or zero depth
+sum(model_df$NITRATE_AVG == 0)  # wells with zero average nitrate (kept)
+mean(model_df$EXCEED_EPA)       # overall share of wells exceeding
+```
+
+```{r}
+
+ggplot(model_df, aes(x = DEPTH_FT, y = EXCEED_EPA, color = LAND_USE)) +
+  geom_point(
+    position = position_jitter(height = 0.2, width = 0),
+    shape = 21, 
+    alpha = 0.5
+  ) +
+
+  labs(
+    title = "Nitrate exceedance by well depth and land cover",
+    x = "Well Depth (ft)", 
+    y = "Exceeds EPA 10 mg/L threshold", 
+    color = "Land Cover"
+  
+  ) +
+
+  scale_color_manual(values = c("Non-agricultural" = "royalblue4", "Agricultural" = "deeppink1")
+  ) +
+
+  coord_cartesian(xlim = c(0, 1800)) +  # zooms without dropping data
+  
+  scale_y_continuous(breaks = c(0, 1), labels = c("No", "Yes")) +
+
+
+  theme_bw()
+
+
+```
+
+```{r}
+
+well_glm <- glm(EXCEED_EPA ~ LAND_USE + DEPTH_100FT + WELL_CAT, family = binomial(link = "logit"), data = model_df)
+
+```
+
+```{r}
+summary(well_glm)
+```
+
+```{r}
+
+# grid of values to predict over (within the observed depth range)
+predict_grid <- expand_grid(
+  DEPTH_FT = seq(min(model_df$DEPTH_FT), min(max(model_df$DEPTH_FT), 1800), length.out = 200),
+  LAND_USE = factor(levels(model_df$LAND_USE), levels = levels(model_df$LAND_USE)),
+  WELL_CAT = factor(levels(model_df$WELL_CAT), levels = levels(model_df$WELL_CAT))
+) |>
+  mutate(DEPTH_100FT = DEPTH_FT / 100)  # matches the name in well_glm
+
+# predict on the link (log-odds) scale
+pred <- predict(
+  well_glm,
+  newdata = predict_grid,
+  type = "link",
+  se.fit = TRUE
+)
+
+# convert log-odds to probabilities
+predict_grid <- predict_grid |>
+  mutate(
+    prob  = plogis(pred$fit),
+    lower = plogis(pred$fit - 1.96 * pred$se.fit),
+    upper = plogis(pred$fit + 1.96 * pred$se.fit)
+  )
+
+```
+
+```{r}
+# plot with modeled line
+ggplot() +
+
+  geom_point(
+    data = model_df,
+    aes(x = DEPTH_FT, y = EXCEED_EPA, color = LAND_USE),
+    position = position_jitter(height = 0.2, width = 0),
+    shape = 21,
+    alpha = 0.5
+  ) +
+
+  geom_ribbon(
+    data = predict_grid,
+    aes(x = DEPTH_FT, ymin = lower, ymax = upper, fill = LAND_USE),
+    alpha = 0.3
+  ) +
+
+  geom_line(
+    data = predict_grid,
+    aes(x = DEPTH_FT, y = prob, color = LAND_USE),
+    linewidth = 1.5
+  ) +
+
+  facet_wrap(~ WELL_CAT) +
+  labs(
+    title = "Predicted probability of nitrate exceedance",
+    x = "Well Depth (ft)",
+    y = "Probability of exceeding 10 mg/L",
+    color = "Land Cover",
+    fill = "Land Cover"
+  ) +
+
+  scale_color_manual(
+    values = c("Non-agricultural" = "royalblue4", "Agricultural" = "deeppink1")
+  ) +
+
+  scale_fill_manual(
+    values = c("Non-agricultural" = "royalblue4", "Agricultural" = "deeppink1")
+  ) +
+
+  coord_cartesian(xlim = c(0, 1800)) +  # zooms without dropping data
+
+  theme_bw()
+```
+
+```{r}
+
+# download CA boundary 
+ca_boundaries <- tigris::states(cb = TRUE) |> 
+  filter(NAME == "California") |> 
+  st_transform(st_crs(wells_sf))
+
+# label each well by exceedance 
+map_well <- wells_sf |> 
+  filter(!is.na(NITRATE_AVG)) |> 
+  mutate(exceeds_epa = if_else(NITRATE_AVG > 10, "Exceeds 10 mg/L", "Below 10 mg/L"))
+
+# map
+tm_shape(ca_boundaries) +
+  tm_polygons(fill = "grey95") + 
+
+tm_shape(map_well) +
+  tm_dots(
+    fill = "exceeds_epa", 
+    fill.scale = tm_scale_categorical(values = c("darkolivegreen", "firebrick1")), 
+    fill.legend = tm_legend(title = "Nitrate"), 
+    size = 0.1
+  ) +
+
+tm_title("Nitrate Exceedance in California Domestic and Monitoring Wells")
+
+```
+
+
+```{r}
+sum(wells_sf$WELL_CAT == "Domestic")
+sum(wells_sf$WELL_CAT == "Monitoring")
+
+```
+
+```{r}
+
+```
+
+
+## 2. Causal relationships
+
+**confounder** -> Geology, well type, and land use are the models confounding variables
+
+- Region / geology -> Land use
+  - If added to the model, soil quality, terrain, and climate determine where agriculture is possible, such as in the Central Valley.
+
+  Region / geology -> Well Depth
+  - How deep the water table is and how productive the aquifer is depend on the local geology, which determines how deep wells need to be.
+
+  Region / geology -> Nitrate exceedance
+  - Soil type and aquifer material control how quickly nitrate moves down from the surface.
+
+  Season -> Nitrate exceedance
+  - Seasonal rain can flush nitrate from the soil into shallow groundwater, and fertilizer application and irrigation are concentrated in particular months.
+
+  Land use -> Nitrate exceedance
+  - Agricultural land receives large inputs of nitrogen from fertilizer and manure, which can leach into groundwater.
+
+  Land use -> Well type
+  - Regulatory programs, such as the Irrigated Lands Regulatory Program, require monitoring wells in agricultural areas, so land use influences where monitoring wells are located.
+
+  Land use -> Well depth
+  - In heavily irrigated areas, pumping can lower the water table, so new wells are drilled deeper to reach water.
+
+  Well type -> Well depth
+  - Domestic wells are drilled deep enough to provide a reliable water supply. Monitoring wells are designed to sample a specific zone.
+
+  Well type -> Nitrate exceedance
+  - Monitoring wells are often placed near suspected contamination sources, so they’re more likely to detect high nitrate regardless of their depth.
+
+
+3. Which variables in your DAG are in your data? Which are not? How might the missing variables bias your results?
+
+  - The variables in the DAG that are in my data are average nitrate contamination, well type, and well depth, all of which required some wrangling to fit the project’s scope. Season is available in the raw data, but it is removed when I summarize nitrate results to one value per well. Land use and region/geology are not in my data, although well latitude and longitude could serve as a rough proxy for region.
+
+  - Because land use and region/geology are confounders, leaving them out could cause omitted-variable bias, meaning some of their effect would be wrongly attributed to well depth. If wells in agricultural areas are drilled deeper because pumping has lowered the water table, and those same areas receive more nitrogen, then deep wells would appear more contaminated than depth alone would explain. 
+
+
+```{mermaid}
+flowchart LR
+  D["Well depth"] --> N["Nitrate contamination"]
+  T["Well type"] --> D
+  T --> N
+  L["Land use"] --> N
+  L --> D
+  L --> T
+  R["Geology"] --> D
+  R --> N
+  R --> L
+  S["Season"] --> N
+```
+
+## 3. Modeling considerations
+
+1. Describe which variables you intend to include as predictors, and explain why you will use them in your model. Use your DAG to justify which variables you include and which you leave out. 
+
+  - I will include well depth and well type as predictors. Well depth is my main explanatory variable. Well type is included because my DAG identifies it as a confounder. Monitoring and domestic wells are built to different depths, and monitoring wells are often placed near suspected contamination sources. Leaving it out would bias the estimated effect of depth. Well type will be coded as a dummy variable (monitoring = 0, domestic = 1), with monitoring wells as the reference group. 
+
+  - Land use and region/geology are also confounders, so ideally they would be included, but they are not currently in my data. Their potential bias is discussed in Section 2. Season is left out because it affects nitrate but not well depth, so it is not a confounder, and summarizing results to one value per well removes it anyway.
+
+
+2. What is the _type_ of your response variable? Is it continuous or discrete? If it's continuous, is it bounded on the lower or upper end, like a strictly positive variable (0, Inf) or a proportion (0, 1)? If it's discrete, is it counts or categories? The _type_ of your response variable will guide your modeling choices later, after we cover generalized linear models.
+
+  - My response variable is average nitrate contamination. which is a continuous numerical value. When the raw data are plotted we see a heavy right-skewed and bounded below by 0 (no values can be negative). 
+
+
+3. State your _scientific_ hypothesis in plain language. Then state the _statistical_ null and alternative hypotheses in terms of a specific predictor variable's coefficient in your model.
+
+  - My _scientific_ hypothesis is that shallower domestic wells are more likely to exceed the EPA nitrate limit than deeper wells because nitrate from fertlzers enters at the surface through infiltration and reaches shallower groundwater first.
+
+  - Null hypothesis ($H_0$): $\beta_1$ = 0
+
+  - Alternative hypothesis ($H_A$): $\beta_1$ < 1  
+
+  - Current model(???): 
+  Average Nitrate = $\beta_0$ + $\beta_1$(depth) + $\beta_2$(domestic)
+
+
+
+## Citation
+
+Shelton, J., and Tejeda, E. (2024). *California Groundwater Ambient Monitoring and Assessment (GAMA) Program Priority Basin Project—Domestic-Supply Assessment: U.S. Geological Survey Fact Sheet 2024–3002*, https://doi.org/10.3133/fs20243002
+
+California State Water Resources Control Board. (2025). *A guide for private domestic well owners.* Groundwater Ambient Monitoring and Assessment (GAMA) Program. Accessed October 7 2026. https://www.waterboards.ca.gov/gama/docs/wellowner_guide.pdf
+
+Environmental Protection Agency. (2026). *Estimated Nitrate Concentrations in Groundwater Used for Drinking*. EPA. https://www.epa.gov/nutrientpollution/estimated-nitrate-concentrations-groundwater-used-drinking 
+
+U.S. Geological Survey, 2024, Annual NLCD Collection 1 Science Products: U.S. Geological Survey data release (ver. 1.2, June 2026). Accessed November 23, 2026. https://doi.org/10.5066/P94UXNTS.
+
+
+
+

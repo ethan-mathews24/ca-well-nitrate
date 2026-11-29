@@ -28,6 +28,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -38,11 +73,40 @@ ul.task-list li input[type="checkbox"] {
 <script src="blog-post_files/libs/quarto-html/tippy.umd.min.js"></script>
 <script src="blog-post_files/libs/quarto-html/anchor.min.js"></script>
 <link href="blog-post_files/libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="blog-post_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="blog-post_files/libs/quarto-html/quarto-syntax-highlighting-11098932bb39e8ccbcedcb139d3d0c2d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="blog-post_files/libs/bootstrap/bootstrap.min.js"></script>
 <link href="blog-post_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="blog-post_files/libs/bootstrap/bootstrap-917079515d91bccb85b543faf8aa8bb6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="blog-post_files/libs/bootstrap/bootstrap-6f8d65333db5bb166c83d4faa268f4fa.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -84,7 +148,563 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-
+<section id="introduction" class="level2">
+<h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
+<p>Domestic wells supply drinking water to as estimated 2 million Californians, many of them in rural and agricultural communities that are not connected to a public water system (Shelton, 2024). Unlike monitoring wells within public systems, domestic wells are not regulated, so no agency requires owners to test or treat their water. This matters for nitrate in particular because the EPA’s 10 mg/L nitrate-nitrogen standard exists to protect infants from methemoglobinemia, and nitrate from fertilizer and manure is one of the most widespread groundwater contaminants in California’s agricultural regions (EPA, 2026). Shallow aquifers face significant variations in contamination driven by geography, depth, and local land use (The California State Water Resources Control Board, 2025). The California State Water Resources Control Board along with well owners or county officials would decide where to focus nitrate regulation to avoid these issues.</p>
+<section id="research-question" class="level3">
+<h3 class="anchored" data-anchor-id="research-question">Research Question</h3>
+<p>This project aims to answer the question:</p>
+<p><strong>Is agricultural land cover associated with a higher probability that a well exceeds the EPA’s 10 mg/L nitrate standard?</strong></p>
+<p>This question was largely shaped by the directed acyclic graph (DAG) below, which was drawn before the analysis began. It shows the theorized causal relationships between agricultural land cover, well characteristics, and nitrate exceedance.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../images/dag.png" class="img-fluid figure-img" style="width:75.0%"></p>
+<figcaption>Theorized causal relationships between agricultural land cover and nitrate exceedance.</figcaption>
+</figure>
+</div>
+</section>
+<section id="why-it-matterss" class="level3">
+<h3 class="anchored" data-anchor-id="why-it-matterss">Why it Matterss</h3>
+<p>If agricultural land cover is associated with higher odds of exceeding the nitrate standard, state and county programs could prioritize outreach and free testing for domestic well owners in agricultural areas, especially households with infants. The results could also support fertilizer and manure management requirements in the areas where groundwater is most at risk.</p>
+</section>
+</section>
+<section id="background" class="level2">
+<h2 class="anchored" data-anchor-id="background">Background</h2>
+<section id="the-problem-in-california" class="level3">
+<h3 class="anchored" data-anchor-id="the-problem-in-california">The Problem in California</h3>
+<p>Nitrate is one of the most common groundwater contaminants in California, and the problem is concentrated in the Central Valley, which is one of the most intensively farmed regions in the world. Decades of fertilizer application, combined with a large dairy industry producing manure have loaded the region’s aquifers with nitrogen that can take years to decades to reach the wells people drink from. Based on a model from Well Water Safe, 10.4% of the private-well population is modeled above the 10mg/L (Ransom et al.&nbsp;(2022)).</p>
+<p>The health risk falls hardest on infants. High nitrate levels can cause methemoglobinemia, often called “blue baby syndrome,” a condition that reduces the blood’s ability to carry oxygen. Because its symptoms resemble other illnesses, cases may go unrecognized and underreported (Johnson and Kross, 1990).</p>
+</section>
+<section id="approach" class="level3">
+<h3 class="anchored" data-anchor-id="approach">Approach</h3>
+<p>Most nitrate studies focus on average concentrations, but averages don’t tell a well owner or regulator what matters most: whether water is safe to drink. This analysis instead models the <em>probability</em> that a well exceeds the EPA’s 10 mg/L standard, which connects directly to health risk and to decisions about where to prioritize testing.</p>
+<p>Many factors influence nitrate levels, so choosing which variables to include matters as much as the model itself. The DAG in the previous section guides that choice because it aids in identifying which variables to account for in order to isolate the association between agricultural land cover and nitrate exceedance, and which unmeasured factors could bias the results.</p>
+</section>
+</section>
+<section id="data-and-methods" class="level2">
+<h2 class="anchored" data-anchor-id="data-and-methods">Data and Methods</h2>
+<section id="data-sources" class="level3">
+<h3 class="anchored" data-anchor-id="data-sources">Data Sources</h3>
+<p><strong>Groundwater Ambient Monitoring and Assessment (GAMA) Program</strong> – Run by the California State Water Resources Control Board, the <a href="https://gamagroundwater.waterboards.ca.gov/gama/gamamap/public/">GAMA Groundwater Information System</a> compiles groundwater quality results from many state and federal sources into one public database and interactive map.</p>
+<p><strong>USGS Annual National Land Cover Database (NLCD)</strong> – The U.S. Geological Survey’s Annual NLCD maps land cover across the contiguous United States at 30-meter resolution for each year. It builds on earlier USGS land cover efforts and uses deep learning methods to classify land cover and track how it changes over time. Data are available from the <a href="https://www.mrlc.gov/data">Multi-Resolution Land Characteristics Consortium</a>.</p>
+</section>
+<section id="how-the-analysis-was-approached" class="level3">
+<h3 class="anchored" data-anchor-id="how-the-analysis-was-approached">How the Analysis Was Approached</h3>
+<ol type="1">
+<li><strong>Find Area of Interest</strong> – It was important to find a topic that would support significant analysis and lead to future research.</li>
+<li><strong>Pose a Research Question</strong> – Once I settled on a topic, I asked how different variables could affect nitrate readings in domestic and monitoring wells.</li>
+<li><strong>Formulate a Scientific Hypothesis</strong> – The hypothesis is the main driver of the research, because the data wrangling and model selection are designed to test it.</li>
+<li><strong>Source Data</strong> – GAMA is a well-established state program that compiles data from third-party testers and standardizes the results. USGS is a leading source of published land cover data.</li>
+<li><strong>Conduct Study</strong> – Several assumptions had to be made about which statistical model would work and how the data needed to be wrangled to reach the end goal.</li>
+<li><strong>Analyze Data</strong> – Checks were run throughout the cleaning and wrangling process to make sure the point data were compatible with the raster data.</li>
+<li><strong>Interpret Results</strong> – Review and analyze the results to communicate them to the intended audience.</li>
+</ol>
+</section>
+<section id="loading-and-preparing-the-data" class="level3">
+<h3 class="anchored" data-anchor-id="loading-and-preparing-the-data">Loading and Preparing the Data</h3>
+<p>Although the GAMA dataset came clean and well organized, it still needed substantial preparation. The steps below show the initial data wrangling process, which required several assumptions. My goal was to keep the dataset concise and intentional about what it included. I first removed the unnecessary columns, then made sure each column was read as the correct data type.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Load in required packages</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)       <span class="co"># Data manipulation and visualization</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(lubridate)       <span class="co"># Date and time handling</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)              <span class="co"># Spatial data handling</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tmap)            <span class="co"># Thematic mapping</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(terra)           <span class="co"># Raster data processing</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Load in GAMA data</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">'data/GAMA_wells/WELL_NO3N.csv'</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Load in USGS data</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>land_df <span class="ot">&lt;-</span> <span class="fu">rast</span>(<span class="st">'data/Annual_NLCD_LndCov_2025_CU_C1V2/Annual_NLCD_LndCov_2025_CU_C1V2.tif'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a list of unnecessary rows</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>remove_cols <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"GM_TOP_DEPTH_OF_SCREEN_FT"</span>, </span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"GM_BOTTOM_DEPTH_OF_SCREEN_FT"</span>, </span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"GM_ALTWELL_ID1"</span>, </span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"GM_ALTWELL_ID2"</span>, </span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"GM_ALTWELL_ID3"</span>, </span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_RESULT_MODIFIER"</span>, </span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_RESULT"</span>, </span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_CHEMICAL_UNITS"</span>,</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_REPORTING_LIMIT"</span>, </span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_SAMP_COLLECTION_DATE"</span>, </span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_SAMP_COLLECTION_TIME"</span>,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_ANALYSIS_DATE"</span>, </span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_ANALYTICAL_METHOD"</span>, </span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_LAB_NOTE"</span>, </span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_LATITUDE"</span>,</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_LONGITUDE"</span>, </span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_DATUM"</span>, </span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_WELL_DEPTH_FT"</span>, </span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_TOP_DEPTH_OF_SCREEN_FT"</span>,</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_BOTTOM_DEPTH_OF_SCREEN_FT"</span>, </span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SRC_WELL_CATEGORY"</span>)</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="co"># Clean and wrangle GAMA data</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>df_clean <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span> </span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">is.na</span>(SRC_CHEMICAL) <span class="sc">|</span> SRC_CHEMICAL <span class="sc">!=</span> <span class="st">"Nitrogen, Nitrite-N"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span><span class="fu">all_of</span>(remove_cols)) <span class="sc">|&gt;</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(GM_WELL_CATEGORY <span class="sc">==</span> <span class="st">"Domestic"</span> <span class="sc">|</span> GM_WELL_CATEGORY <span class="sc">==</span> <span class="st">"Monitoring"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">DATE =</span> <span class="fu">mdy</span>(GM_SAMP_COLLECTION_DATE),</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">YEAR =</span> <span class="fu">as.integer</span>(<span class="fu">year</span>(DATE)),</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">MONTH =</span> <span class="fu">as.integer</span>(<span class="fu">month</span>(DATE)),</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">DEPTH_MISSING =</span> <span class="fu">is.na</span>(GM_WELL_DEPTH_FT) <span class="sc">|</span> GM_WELL_DEPTH_FT <span class="sc">&lt;=</span> <span class="dv">0</span>,</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">NON_RECORD =</span> GM_RESULT_MODIFIER <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"NA"</span>, <span class="st">"&gt;"</span>)</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Next, I removed missing and invalid values that could cause errors later in the analysis. Results flagged as non-records were set to 0, wells with missing or invalid depths (≤ 0 ft) were removed, any remaining missing results were dropped, and the data were limited to samples collected from 2010 through 2025.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>well_na <span class="ot">&lt;-</span> df_clean <span class="sc">|&gt;</span> </span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">GM_RESULT =</span> <span class="fu">if_else</span>(NON_RECORD, <span class="dv">0</span>, GM_RESULT)) <span class="sc">|&gt;</span> </span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>DEPTH_MISSING) <span class="sc">|&gt;</span> </span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>(GM_RESULT) <span class="sc">|&gt;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(YEAR <span class="sc">&gt;=</span> <span class="dv">2010</span>, YEAR <span class="sc">&lt;=</span> <span class="dv">2025</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>The dataset also contained duplicate records, where the same well was reported more than once on the same date. To handle this, I grouped by <code>GM_WELL_ID</code> and sample date and averaged the results, so each well has one reading per sampling date.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>well_clean <span class="ot">&lt;-</span> well_na <span class="sc">|&gt;</span> </span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(GM_WELL_ID, DATE) <span class="sc">|&gt;</span> </span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">GM_RESULT =</span> <span class="fu">mean</span>(GM_RESULT),</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">across</span>(<span class="fu">c</span>(GM_WELL_CATEGORY, GM_WELL_DEPTH_FT, GM_LATITUDE, GM_LONGITUDE), first), </span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Then, I created a refined data frame with one row per well. It keeps each well’s category, depth, and location, and summarizes its sampling history with the number of samples, the average and median nitrate concentrations across all sampling dates, and whether the average exceeds the EPA drinking water standard of 10 mg/L (nitrate as N).</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>gw_wells <span class="ot">&lt;-</span> well_clean <span class="sc">|&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(GM_WELL_ID) <span class="sc">|&gt;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">WELL_CAT =</span> <span class="fu">first</span>(GM_WELL_CATEGORY),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">DEPTH_FT =</span> <span class="fu">first</span>(GM_WELL_DEPTH_FT),</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">LAT =</span> <span class="fu">first</span>(GM_LATITUDE),</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">LON =</span> <span class="fu">first</span>(GM_LONGITUDE),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">N_SAMPLES =</span> <span class="fu">n</span>(),</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">NITRATE_AVG =</span> <span class="fu">mean</span>(GM_RESULT),</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">NITRATE_MED =</span> <span class="fu">median</span>(GM_RESULT),</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">EXCEED_EPA =</span> <span class="fu">any</span>(NITRATE_AVG <span class="sc">&gt;</span> <span class="dv">10</span>),</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Since the GAMA dataset is now clean, the next step is to add the spatial component. Well coordinates were converted to spatial points and projected to California Albers (EPSG:3310), an equal-area projection suited to statewide analysis. The NLCD raster was cropped to California’s bounding box and reprojected using nearest-neighbor resampling, which preserves the categorical land cover classes. Each well was then assigned the land cover class at its location.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>wells_sf <span class="ot">&lt;-</span> gw_wells <span class="sc">|&gt;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>(LAT, LON) <span class="sc">|&gt;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_as_sf</span>(<span class="at">coords =</span> <span class="fu">c</span>(<span class="st">"LON"</span>, <span class="st">"LAT"</span>), <span class="at">crs =</span> <span class="dv">4269</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_transform</span>(<span class="dv">3310</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>ca_bbox <span class="ot">&lt;-</span> <span class="fu">st_bbox</span>(</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">xmin =</span> <span class="sc">-</span><span class="fl">124.410607</span>, <span class="at">ymin =</span> <span class="fl">32.534231</span>, <span class="at">xmax =</span> <span class="sc">-</span><span class="fl">114.134458</span>, <span class="at">ymax =</span> <span class="fl">42.009659</span>),</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">crs =</span> <span class="fu">st_crs</span>(<span class="dv">4326</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_as_sfc</span>() <span class="sc">|&gt;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_transform</span>(<span class="at">crs =</span> <span class="fu">st_crs</span>(land_df))</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>ca_land <span class="ot">&lt;-</span> <span class="fu">crop</span>(land_df, <span class="fu">vect</span>(ca_bbox))</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>ca_land <span class="ot">&lt;-</span> <span class="fu">project</span>(ca_land, <span class="st">"EPSG:3310"</span>, <span class="at">method =</span> <span class="st">"near"</span>)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>land_cover <span class="ot">&lt;-</span> <span class="fu">extract</span>(ca_land, <span class="fu">vect</span>(wells_sf))</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>ag_classes <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Pasture/Hay"</span>, <span class="st">"Cultivated Crops"</span>, <span class="st">"Grassland/Herbaceous"</span>)</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>wells_sf <span class="ot">&lt;-</span> wells_sf <span class="sc">|&gt;</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">land_cover_class =</span> <span class="fu">as.character</span>(land_cover[[<span class="st">"NLCD Land Cover Class"</span>]]),</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">LAND_USE =</span> <span class="fu">case_when</span>(</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>      <span class="fu">is.na</span>(land_cover_class) <span class="sc">~</span> <span class="cn">NA_character_</span>,</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>      land_cover_class <span class="sc">%in%</span> ag_classes <span class="sc">~</span> <span class="st">"Agricultural"</span>,</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="st">"Non-agricultural"</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>    <span class="co"># non-agricultural is the reference level</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">LAND_USE =</span> <span class="fu">factor</span>(LAND_USE, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"Non-agricultural"</span>, <span class="st">"Agricultural"</span>))</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+</section>
+<section id="results" class="level2">
+<h2 class="anchored" data-anchor-id="results">Results</h2>
+<section id="initial-exploratory" class="level3">
+<h3 class="anchored" data-anchor-id="initial-exploratory">Initial Exploratory</h3>
+<p>Although data is never truly “raw,” it is important to begin any analysis by plotting the raw, or lightly processed, data to see whether any clear patterns might guide the analysis.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(gw_wells, <span class="fu">aes</span>(<span class="at">x =</span> DEPTH_FT, <span class="at">y =</span> NITRATE_AVG, <span class="at">color =</span> WELL_CAT)) <span class="sc">+</span> </span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ylim</span>(<span class="dv">0</span>, <span class="dv">75</span>) <span class="sc">+</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">xlim</span>(<span class="dv">0</span>, <span class="dv">1800</span>) <span class="sc">+</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_color_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"Domestic"</span> <span class="ot">=</span> <span class="st">"firebrick"</span>, <span class="st">"Monitoring"</span> <span class="ot">=</span> <span class="st">"dodgerblue"</span>),</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>                     <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"Domestic"</span>, <span class="st">"Monitoring"</span>)) <span class="sc">+</span> </span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>   <span class="fu">labs</span>(<span class="at">color =</span> <span class="st">"Well Category"</span>,</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>   <span class="at">y =</span> <span class="st">"Average Nitrate"</span>, </span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>   <span class="at">x =</span> <span class="st">"Depth (ft)"</span>, </span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>   <span class="at">color =</span> <span class="st">"Well Category"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="blog-post_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Figure 1. Lightly processed data showing average nitrate concentration by well depth for domestic and monitoring wells. Wells with average nitrate above 75 mg/L or depths greater than 1,800 ft are not shown.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Figure 1 shows that both nitrate concentrations and well depths are strongly right-skewed: most wells are shallow and have low nitrate, with a long tail of high values. The two well types are also very unbalanced. Monitoring wells make up 7,071 of the 7,642 wells (about 93%), and because monitoring wells are often placed near known or suspected contamination, they may not represent typical groundwater conditions.</p>
+<p>The figure also suggests that nitrate decreases with depth, which is consistent with nitrate entering groundwater from the surface through fertilizer and manure and moving downward over time. However, domestic wells tend to be deeper than monitoring wells, so part of this pattern may reflect differences between well types. This overlap is one reason both depth and well type are included in the model.</p>
+</section>
+<section id="data-modeling" class="level3">
+<h3 class="anchored" data-anchor-id="data-modeling">Data Modeling</h3>
+<p>To prepare the data for modeling, I kept only the variables needed for the analysis and removed wells with missing well category, depth, land cover, or nitrate values. I also removed wells with a recorded depth of 0 ft. A well depth of 0 ft isn’t physically meaningful, and because GAMA combines data from many agencies with different reporting practices, these entries are likely placeholders or data entry errors. Removing them reduces the risk of including inaccurate observations. These steps removed 1,475 wells, leaving 6,167 wells for analysis.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>model_df <span class="ot">&lt;-</span> wells_sf <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>(WELL_CAT, DEPTH_FT, LAND_USE, NITRATE_AVG) <span class="sc">|&gt;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(DEPTH_FT <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span>  </span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">WELL_CAT =</span> <span class="fu">factor</span>(WELL_CAT, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"Domestic"</span>, <span class="st">"Monitoring"</span>)),</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">EXCEED_EPA =</span> <span class="fu">as.integer</span>(NITRATE_AVG <span class="sc">&gt;</span> <span class="dv">10</span>), </span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">DEPTH_100FT =</span> DEPTH_FT <span class="sc">/</span> <span class="dv">100</span>                </span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Like Figure 1, Figure 2 shows lightly processed data before modeling. Its goal is to reveal any clear patterns that could inform the model.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(model_df, <span class="fu">aes</span>(<span class="at">x =</span> DEPTH_FT, <span class="at">y =</span> EXCEED_EPA, <span class="at">color =</span> LAND_USE)) <span class="sc">+</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">position =</span> <span class="fu">position_jitter</span>(<span class="at">height =</span> <span class="fl">0.2</span>, <span class="at">width =</span> <span class="dv">0</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">shape =</span> <span class="dv">21</span>, </span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> <span class="fl">0.5</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Well Depth (ft)"</span>, </span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Exceeds EPA 10 mg/L threshold"</span>, </span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"Land Cover"</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"Non-agricultural"</span> <span class="ot">=</span> <span class="st">"royalblue4"</span>, <span class="st">"Agricultural"</span> <span class="ot">=</span> <span class="st">"deeppink1"</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1800</span>)) <span class="sc">+</span> </span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"No"</span>, <span class="st">"Yes"</span>)) <span class="sc">+</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="blog-post_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Figure 2. Whether each well’s average nitrate exceeds the EPA’s 10 mg/L standard, by well depth and land cover. Points are jittered vertically to reduce overlap.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Figure 2 shows that the sample is unbalanced. This imbalance reflects where wells are located rather than how land is distributed across California. Monitoring wells, which make up most of the dataset, are often installed at sites such as gas stations, landfills, and industrial facilities, which tend to be in developed areas. Because exceedances are relatively rare, it is difficult to compare land cover groups from the individual points alone, so the model below estimates this relationship directly while accounting for depth and well type.</p>
+</section>
+<section id="statistical-modeling" class="level3">
+<h3 class="anchored" data-anchor-id="statistical-modeling">Statistical Modeling</h3>
+<p>Because the response variable is binary (a well either exceeds the 10 mg/L standard or it does not), I used logistic regression, a generalized linear model with a Bernoulli distribution and a logit link. The covariates were chosen based on the DAG: well depth and well type are included because both influence nitrate exceedance, and controlling for depth also partially blocks the path from geology to exceedance.</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{ExceedEPA} &amp;\sim \text{Bernoulli}(p) \\
+\text{logit}(p) &amp;= \beta_0 + \beta_1 \text{(LandUse = Agriculture)} + \beta_2 \text{(Depth)} + \beta_3 \text{(WellCategory = Monitoring)}
+\end{aligned}
+\]</span></p>
+<p>where:</p>
+<ul>
+<li><span class="math inline">\(\text{ExceedEPA}\)</span> is 1 if the well exceeds EPA threshold of 10 mg/L and 0 if not</li>
+<li><span class="math inline">\(\text{LandUse = Agriculture}\)</span> is 1 if well is in agricultural land cover and 0 if non-agricultural (reference level)</li>
+<li><span class="math inline">\(\text{WellCategory = Monitoring}\)</span> is 1 if the well is a monitoring well and 0 if domestic wells (reference level)</li>
+</ul>
+<p>The coefficient of interest is <span class="math inline">\(\beta_1\)</span>, which is the change in the log-odds of exceedance for agricultural wells compared with non-agricultural wells, holding depth and well type constant. Exponentiating it gives an odds ratio.</p>
+<p><strong>Hypotheses</strong></p>
+<ul>
+<li><span class="math inline">\(H_0\)</span>: <span class="math inline">\(\beta_1 = 0\)</span>. Agricultural land is not associated with the odds of nitrate exceedance.</li>
+<li><span class="math inline">\(H_A\)</span>: <span class="math inline">\(\beta_1 \neq 0\)</span>. Agricultural land is associated with the odds of nitrate exceedance.</li>
+</ul>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>well_glm <span class="ot">&lt;-</span> <span class="fu">glm</span>(EXCEED_EPA <span class="sc">~</span> LAND_USE <span class="sc">+</span> DEPTH_100FT <span class="sc">+</span> WELL_CAT, <span class="at">family =</span> <span class="fu">binomial</span>(<span class="at">link =</span> <span class="st">"logit"</span>), <span class="at">data =</span> model_df)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(well_glm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Model Output:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>broom<span class="sc">::</span><span class="fu">tidy</span>(well_glm, <span class="at">exponentiate =</span> <span class="cn">TRUE</span>, <span class="at">conf.int =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 11%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 10%">
+<col style="width: 11%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">term</th>
+<th style="text-align: right;">estimate</th>
+<th style="text-align: right;">std.error</th>
+<th style="text-align: right;">statistic</th>
+<th style="text-align: right;">p.value</th>
+<th style="text-align: right;">conf.low</th>
+<th style="text-align: right;">conf.high</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;">0.077</td>
+<td style="text-align: right;">0.162</td>
+<td style="text-align: right;">-15.784</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.055</td>
+<td style="text-align: right;">0.105</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LAND_USEAgricultural</td>
+<td style="text-align: right;">1.558</td>
+<td style="text-align: right;">0.167</td>
+<td style="text-align: right;">2.651</td>
+<td style="text-align: right;">0.008</td>
+<td style="text-align: right;">1.111</td>
+<td style="text-align: right;">2.143</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">DEPTH_100FT</td>
+<td style="text-align: right;">1.088</td>
+<td style="text-align: right;">0.023</td>
+<td style="text-align: right;">3.595</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.038</td>
+<td style="text-align: right;">1.138</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">WELL_CATMonitoring</td>
+<td style="text-align: right;">1.551</td>
+<td style="text-align: right;">0.158</td>
+<td style="text-align: right;">2.781</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">1.148</td>
+<td style="text-align: right;">2.133</td>
+</tr>
+</tbody>
+</table>
+<p>Table 1. Summary statistics of the model</p>
+</div>
+</div>
+<section id="interpretation" class="level4">
+<h4 class="anchored" data-anchor-id="interpretation"><strong>Interpretation:</strong></h4>
+<p><strong>Agriculture Land Cover</strong> - When holding well depth and well category constant, wells in agriculture land cover have about a 47% higher odds of exceeding 10 mg/L than wells in non-agriculture land cover. The confidence interval excludes 1, so at <span class="math inline">\(\alpha\)</span> = 0.05, we have evidence to reject the null hypothesis.</p>
+<p><strong>Well Depth</strong> - Based on the model results, there is no clear evidence (p-value &gt; 0.05) of a depth effect once land cover type and well category are accounted for. This is interesting when considering Figure 1 since it suggests that nitrate drops with and increase in depth. However, a likely explanation of this could be because domestic wells are typically drilled deeper than monitoring wells, when well type is included in the model, well depth does not have as much of an effect on nitrate exceedance.</p>
+<p><strong>Monitoring Well</strong> - When holding land cover and well depth constant, monitoring wells have about an 81% higher odds of exceeding nitrate than domestic wells. This however does fit the assumption that monitoring wells are often placed near known or suspected sources of contamination.</p>
+</section>
+</section>
+<section id="plot-the-model" class="level3">
+<h3 class="anchored" data-anchor-id="plot-the-model">Plot the model</h3>
+<p>To visualize the model, I created a prediction grid covering the observed range of well depths (up to 1,800 ft) for every combination of land cover and well type. The model then predicts the probability of exceedance at each point in the grid, which allows the results to be drawn as smooth lines. Confidence intervals were calculated on the log-odds scale and then converted to probabilities, which keeps them between 0 and 1.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>predict_grid <span class="ot">&lt;-</span> <span class="fu">expand_grid</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">DEPTH_FT =</span> <span class="fu">seq</span>(<span class="fu">min</span>(model_df<span class="sc">$</span>DEPTH_FT), <span class="fu">min</span>(<span class="fu">max</span>(model_df<span class="sc">$</span>DEPTH_FT), <span class="dv">1800</span>), <span class="at">length.out =</span> <span class="dv">200</span>),</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">LAND_USE =</span> <span class="fu">factor</span>(<span class="fu">levels</span>(model_df<span class="sc">$</span>LAND_USE), <span class="at">levels =</span> <span class="fu">levels</span>(model_df<span class="sc">$</span>LAND_USE)),</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">WELL_CAT =</span> <span class="fu">factor</span>(<span class="fu">levels</span>(model_df<span class="sc">$</span>WELL_CAT), <span class="at">levels =</span> <span class="fu">levels</span>(model_df<span class="sc">$</span>WELL_CAT))</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">DEPTH_100FT =</span> DEPTH_FT <span class="sc">/</span> <span class="dv">100</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="co"># predict on the link (log-odds) scale</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>pred <span class="ot">&lt;-</span> <span class="fu">predict</span>(</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  well_glm,</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">newdata =</span> predict_grid,</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">"link"</span>,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">se.fit =</span> <span class="cn">TRUE</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a><span class="co"># convert log-odds to probabilities</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>predict_grid <span class="ot">&lt;-</span> predict_grid <span class="sc">|&gt;</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">prob  =</span> <span class="fu">plogis</span>(pred<span class="sc">$</span>fit),</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">lower =</span> <span class="fu">plogis</span>(pred<span class="sc">$</span>fit <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> pred<span class="sc">$</span>se.fit),</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">upper =</span> <span class="fu">plogis</span>(pred<span class="sc">$</span>fit <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> pred<span class="sc">$</span>se.fit)</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Figure 3 shows the model’s predicted probability of exceedance across well depths for agricultural and non-agricultural wells, plotted over the observed data.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> model_df,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">x =</span> DEPTH_FT, <span class="at">y =</span> EXCEED_EPA, <span class="at">color =</span> LAND_USE),</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">position =</span> <span class="fu">position_jitter</span>(<span class="at">height =</span> <span class="fl">0.2</span>, <span class="at">width =</span> <span class="dv">0</span>),</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">shape =</span> <span class="dv">21</span>,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> <span class="fl">0.5</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_ribbon</span>(</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> predict_grid,</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">x =</span> DEPTH_FT, <span class="at">ymin =</span> lower, <span class="at">ymax =</span> upper, <span class="at">fill =</span> LAND_USE),</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> <span class="fl">0.3</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> predict_grid,</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">x =</span> DEPTH_FT, <span class="at">y =</span> prob, <span class="at">color =</span> LAND_USE),</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">linewidth =</span> <span class="fl">1.5</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> WELL_CAT) <span class="sc">+</span></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Predicted probability of nitrate exceedance"</span>,</span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Well Depth (ft)"</span>,</span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Probability of exceeding 10 mg/L"</span>,</span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"Land Cover"</span>,</span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">fill =</span> <span class="st">"Land Cover"</span></span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(</span>
+<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"Non-agricultural"</span> <span class="ot">=</span> <span class="st">"royalblue4"</span>, <span class="st">"Agricultural"</span> <span class="ot">=</span> <span class="st">"deeppink1"</span>)</span>
+<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(</span>
+<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"Non-agricultural"</span> <span class="ot">=</span> <span class="st">"royalblue4"</span>, <span class="st">"Agricultural"</span> <span class="ot">=</span> <span class="st">"deeppink1"</span>)</span>
+<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1800</span>)) <span class="sc">+</span>  </span>
+<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="blog-post_files/figure-html/unnamed-chunk-13-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Figure 3. Predicted probability that a well’s average nitrate exceeds 10 mg/L, by well depth, land cover, and well type. Lines show model predictions, shaded ribbons show 95% confidence intervals, and points show observed wells (jittered vertically to reduce overlap).</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="interpreting-the-plot-results" class="level3">
+<h3 class="anchored" data-anchor-id="interpreting-the-plot-results">Interpreting the Plot Results</h3>
+<p>Holding depth and well type constant, wells in agricultural land cover had higher odds of exceeding the 10 mg/L standard than wells in non-agricultural land cover. Because the confidence interval does not include 1, the data provides evidence against the null hypothesis that land cover is not associated with exceedance. The confidence ribbons are noticeably wider for domestic wells because they make up only a small share of the dataset, so their predictions are less certain.</p>
+</section>
+</section>
+<section id="discussion" class="level2">
+<h2 class="anchored" data-anchor-id="discussion">Discussion</h2>
+<section id="main-takeaways" class="level3">
+<h3 class="anchored" data-anchor-id="main-takeaways">Main Takeaways</h3>
+</section>
+<section id="limitations" class="level3">
+<h3 class="anchored" data-anchor-id="limitations">Limitations</h3>
+<p>While this analysis provides a useful estimate of the factors associated with wells exceeding the EPA’s 10 mg/L standard, several limitations should be considered when interpreting the results.</p>
+<section id="unmeasured-variables" class="level4">
+<h4 class="anchored" data-anchor-id="unmeasured-variables">Unmeasured variables</h4>
+<ol type="1">
+<li><p><strong>Geology</strong> – Geology was not included in the model because of time constraints, but the DAG identifies it as a likely confounder. Geology shapes both where farming happens and how easily nitrate moves through soil to groundwater. If agricultural areas tend to sit on permeable soils, part of the estimated agricultural effect (odds ratio = 1.47) may actually reflect geology.</p></li>
+<li><p><strong>Time lag between land use and nitrate</strong> – Nitrate can take years to decades to travel from the surface to the depth of a well, so the nitrate measured today may reflect land use from long ago. This analysis pairs well samples from 2010–2025 with 2025 land cover, which assumes that land cover was stable over that period and that recent land use drives current nitrate levels. Wells in areas that were recently converted from agriculture, or recently converted to it, may be misclassified.</p></li>
+</ol>
+</section>
+<section id="data-limitations" class="level4">
+<h4 class="anchored" data-anchor-id="data-limitations">Data limitations</h4>
+<ol start="3" type="1">
+<li><p><strong>Monitoring well siting</strong> – Monitoring wells make up about 93% of the dataset, and they are often installed near known or suspected contamination. This likely explains why monitoring wells had higher odds of exceedance than domestic wells (odds ratio = 1.81), and it means the sample does not represent typical groundwater conditions.</p></li>
+<li><p><strong>Averaging samples over time</strong> – Each well’s samples were averaged into a single value, and wells differ widely in how many times they were sampled. A well that averages below 10 mg/L could still exceed the standard in individual samples, and averages based on only one or two samples are much less certain than those based on many.</p></li>
+<li><p><strong>Land cover at a single point</strong> – Each well was assigned the land cover of the single 30 m pixel at its location, but nitrate can travel from the surrounding area. Summarizing land cover within a buffer around each well would better represent the land that contributes to its groundwater.</p></li>
+</ol>
+</section>
+<section id="model-limitations" class="level4">
+<h4 class="anchored" data-anchor-id="model-limitations">Model limitations</h4>
+<ol start="6" type="1">
+<li><p><strong>Independence of observations</strong> – Logistic regression assumes each well is independent, but nearby wells often draw from the same aquifer and are likely to have similar nitrate levels. This spatial correlation can make confidence intervals narrower than they should be, overstating confidence in the results.</p></li>
+<li><p><strong>Simplifying nitrate to exceed or not exceed</strong> – Converting nitrate concentrations into a yes/no outcome discards information. A well averaging 9.9 mg/L is treated the same as one averaging 0.1 mg/L.</p></li>
+<li><p><strong>Statewide scope</strong> – California’s regions differ widely in geology, farming practices, and groundwater conditions. A single statewide estimate may hide very different relationships in places like the Central Valley, the coast, and the desert.</p></li>
+</ol>
+<p>Disclosing these limitations makes the analysis more transparent and provides a framework for anyone looking to reproduce or improve it.</p>
+</section>
+</section>
+<section id="future-directions" class="level3">
+<h3 class="anchored" data-anchor-id="future-directions">Future Directions</h3>
+</section>
+</section>
+<section id="conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+</section>
+<section id="data-access" class="level2">
+<h2 class="anchored" data-anchor-id="data-access">Data Access</h2>
+<p><strong>Groundwater Ambient Monitoring and Assessment (GAMA) Program</strong> To recreate the groundwater nitrate dataset, visit the <a href="https://gamagroundwater.waterboards.ca.gov/gama/gamamap/public/">GAMA Groundwater Information System</a>, apply the following filters, and select <strong>“Download Data with Source Fields”</strong>:</p>
+<ul>
+<li><strong>Map Filter:</strong> Counties (statewide)</li>
+<li><strong>Well Category:</strong> Domestic and Monitoring</li>
+<li><strong>Chemical:</strong> Nitrate as N</li>
+<li><strong>Time Frame:</strong> All Years</li>
+</ul>
+<p>Save the downloaded file to <code>data/</code> as <code>WELL_NO3N.csv</code>. Data accessed [October 7, 2026]; the GAMA database is updated continuously, so newer downloads may include additional records.</p>
+<p><strong>USGS Annual National Land Cover Database (NLCD)</strong> To recreate the land cover dataset, go to the <a href="https://www.mrlc.gov/data">Multi-Resolution Land Characteristics (MRLC) Consortium</a>. In the Product panel, select <strong>“Land Cover”</strong> and download <strong>“Land Cover (CONUS)”</strong> for 2025. Unzip the download and save the <code>.tif</code> file to <code>data/</code>.</p>
+<p>Note: the CONUS raster is large (30 m resolution for the entire conterminous U.S.). In this analysis, it is cropped and masked to California before further processing.</p>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<p>California State Water Resources Control Board. (2025). <em>A guide for private domestic well owners.</em> Groundwater Ambient Monitoring and Assessment (GAMA) Program. Accessed October 7 2026. https://www.waterboards.ca.gov/gama/docs/wellowner_guide.pdf</p>
+<p>Environmental Protection Agency. (2026). <em>Estimated Nitrate Concentrations in Groundwater Used for Drinking</em>. EPA. https://www.epa.gov/nutrientpollution/estimated-nitrate-concentrations-groundwater-used-drinking</p>
+<p>Johnson, C. J. and Kross, B. C. (1990). <em>Continuing importance of nitrate contamination of groundwater and wells in rural areas</em>. American Journal of Industrial Medicine. 18: 449-456. https://doi.org/10.1002/ajim.4700180416</p>
+<p>Ransom, K. M., Nolan, B. T., Stackelberg, P. E., Belitz, K., &amp; Fram, M. S. (2022). Machine learning predictions of nitrate in groundwater used for drinking supply in the conterminous United States. Science of the Total Environment, 807(Pt. 3), 151065. https://doi.org/10.1016/j.scitotenv.2021.151065</p>
+<p>Shelton, J., and Tejeda, E. (2024). <em>California Groundwater Ambient Monitoring and Assessment (GAMA) Program Priority Basin Project—Domestic-Supply Assessment: U.S. Geological Survey Fact Sheet 2024–3002</em>, https://doi.org/10.3133/fs20243002</p>
+<p>U.S. Geological Survey. (2024). <em>Annual NLCD Collection 1 Science Products: U.S. Geological Survey data release (ver. 1.2, June 2026)</em>. Accessed November 23, 2026. https://doi.org/10.5066/P94UXNTS</p>
+</section>
 
 </main>
 <!-- /main column -->
