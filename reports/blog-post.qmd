@@ -1,7 +1,7 @@
 ---
 title: "EDS 222: Final Blog Post"
 subtitle: "Analyzing Nitrate Contamination in California Groundwater Wells"
-date: 12-10-2026
+date: today
 author: "Ethan Mathews"
 format:
   html:
@@ -26,7 +26,7 @@ This question was largely shaped by the directed acyclic graph (DAG) below, whic
 ![Theorized causal relationships between agricultural land cover and nitrate exceedance.](../images/dag.png){width=75% fig-align="center"}
 
 
-### Why it Matterss
+### Why it Matters
 If agricultural land cover is associated with higher odds of exceeding the nitrate standard, state and county programs could prioritize outreach and free testing for domestic well owners in agricultural areas, especially households with infants. The results could also support fertilizer and manure management requirements in the areas where groundwater is most at risk.
 
 
@@ -34,7 +34,7 @@ If agricultural land cover is associated with higher odds of exceeding the nitra
 ## Background
 
 ### The Problem in California
-Nitrate is one of the most common groundwater contaminants in California, and the problem is concentrated in the Central Valley, which is one of the most intensively farmed regions in the world. Decades of fertilizer application, combined with a large dairy industry producing manure have loaded the region's aquifers with nitrogen that can take years to decades to reach the wells people drink from. Based on a model from Well Water Safe, 10.4% of the private-well population is modeled above the 10mg/L (Ransom et al. (2022)).
+Nitrate is one of the most common groundwater contaminants in California, and the problem is concentrated in the Central Valley, which is one of the most intensively farmed regions in the world. Decades of fertilizer application, combined with a large dairy industry producing manure have loaded the region's aquifers with nitrogen that can take years to decades to reach the wells people drink from. Based on a model from Well Water Safe, 10.4% of the private-well population is modeled above the 10mg/L (Ransom et al., 2022).
 
 The health risk falls hardest on infants. High nitrate levels can cause methemoglobinemia, often called "blue baby syndrome," a condition that reduces the blood's ability to carry oxygen. Because its symptoms resemble other illnesses, cases may go unrecognized and underreported (Johnson and Kross, 1990).
 
@@ -490,7 +490,6 @@ Disclosing these limitations makes the analysis more transparent and provides a 
 This analysis provides a foundation that could be strengthened and extended in several ways.
 
 #### Improving the current model
-
 - **Adding geology** – Including soil or geologic data would address the most important unmeasured confounder identified in the DAG and clarify how much of the agricultural association reflects land cover itself.
 - **Using buffers instead of single points** – Summarizing land cover within a buffer around each well would better represent the surrounding land that contributes to its groundwater.
 - **Modeling regional differences** – Rather than running separate analyses for each county, a multilevel model with county as a grouping level could estimate how the agricultural association varies across regions, such as the Central Valley, one of the most productive agricultural regions in the country.

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Ethan Mathews">
-<meta name="dcterms.date" content="2026-12-10">
+<meta name="dcterms.date" content="2026-11-29">
 
 <title>EDS 222: Final Blog Post</title>
 <style>
@@ -136,7 +136,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 10, 2026</p>
+      <p class="date">November 29, 2026</p>
     </div>
   </div>
   
@@ -163,8 +163,8 @@ window.Quarto = {
 </figure>
 </div>
 </section>
-<section id="why-it-matterss" class="level3">
-<h3 class="anchored" data-anchor-id="why-it-matterss">Why it Matterss</h3>
+<section id="why-it-matters" class="level3">
+<h3 class="anchored" data-anchor-id="why-it-matters">Why it Matters</h3>
 <p>If agricultural land cover is associated with higher odds of exceeding the nitrate standard, state and county programs could prioritize outreach and free testing for domestic well owners in agricultural areas, especially households with infants. The results could also support fertilizer and manure management requirements in the areas where groundwater is most at risk.</p>
 </section>
 </section>
@@ -172,7 +172,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="background">Background</h2>
 <section id="the-problem-in-california" class="level3">
 <h3 class="anchored" data-anchor-id="the-problem-in-california">The Problem in California</h3>
-<p>Nitrate is one of the most common groundwater contaminants in California, and the problem is concentrated in the Central Valley, which is one of the most intensively farmed regions in the world. Decades of fertilizer application, combined with a large dairy industry producing manure have loaded the region’s aquifers with nitrogen that can take years to decades to reach the wells people drink from. Based on a model from Well Water Safe, 10.4% of the private-well population is modeled above the 10mg/L (Ransom et al.&nbsp;(2022)).</p>
+<p>Nitrate is one of the most common groundwater contaminants in California, and the problem is concentrated in the Central Valley, which is one of the most intensively farmed regions in the world. Decades of fertilizer application, combined with a large dairy industry producing manure have loaded the region’s aquifers with nitrogen that can take years to decades to reach the wells people drink from. Based on a model from Well Water Safe, 10.4% of the private-well population is modeled above the 10mg/L (Ransom et al., 2022).</p>
 <p>The health risk falls hardest on infants. High nitrate levels can cause methemoglobinemia, often called “blue baby syndrome,” a condition that reduces the blood’s ability to carry oxygen. Because its symptoms resemble other illnesses, cases may go unrecognized and underreported (Johnson and Kross, 1990).</p>
 </section>
 <section id="approach" class="level3">
@@ -645,16 +645,13 @@ window.Quarto = {
 </section>
 <section id="discussion" class="level2">
 <h2 class="anchored" data-anchor-id="discussion">Discussion</h2>
-<section id="main-takeaways" class="level3">
-<h3 class="anchored" data-anchor-id="main-takeaways">Main Takeaways</h3>
-</section>
 <section id="limitations" class="level3">
 <h3 class="anchored" data-anchor-id="limitations">Limitations</h3>
 <p>While this analysis provides a useful estimate of the factors associated with wells exceeding the EPA’s 10 mg/L standard, several limitations should be considered when interpreting the results.</p>
 <section id="unmeasured-variables" class="level4">
 <h4 class="anchored" data-anchor-id="unmeasured-variables">Unmeasured variables</h4>
 <ol type="1">
-<li><p><strong>Geology</strong> – Geology was not included in the model because of time constraints, but the DAG identifies it as a likely confounder. Geology shapes both where farming happens and how easily nitrate moves through soil to groundwater. If agricultural areas tend to sit on permeable soils, part of the estimated agricultural effect (odds ratio = 1.47) may actually reflect geology.</p></li>
+<li><p><strong>Geology</strong> – Geology was not included in the model because of time constraints, but the DAG identifies it as a likely confounder. Geology shapes both where farming happens and how easily nitrate moves through soil to groundwater.</p></li>
 <li><p><strong>Time lag between land use and nitrate</strong> – Nitrate can take years to decades to travel from the surface to the depth of a well, so the nitrate measured today may reflect land use from long ago. This analysis pairs well samples from 2010–2025 with 2025 land cover, which assumes that land cover was stable over that period and that recent land use drives current nitrate levels. Wells in areas that were recently converted from agriculture, or recently converted to it, may be misclassified.</p></li>
 </ol>
 </section>
@@ -678,10 +675,28 @@ window.Quarto = {
 </section>
 <section id="future-directions" class="level3">
 <h3 class="anchored" data-anchor-id="future-directions">Future Directions</h3>
+<p>This analysis provides a foundation that could be strengthened and extended in several ways.</p>
+<section id="improving-the-current-model" class="level4">
+<h4 class="anchored" data-anchor-id="improving-the-current-model">Improving the current model</h4>
+<ul>
+<li><strong>Adding geology</strong> – Including soil or geologic data would address the most important unmeasured confounder identified in the DAG and clarify how much of the agricultural association reflects land cover itself.</li>
+<li><strong>Using buffers instead of single points</strong> – Summarizing land cover within a buffer around each well would better represent the surrounding land that contributes to its groundwater.</li>
+<li><strong>Modeling regional differences</strong> – Rather than running separate analyses for each county, a multilevel model with county as a grouping level could estimate how the agricultural association varies across regions, such as the Central Valley, one of the most productive agricultural regions in the country.</li>
+<li><strong>Focusing on domestic wells</strong> – Repeating the analysis with domestic wells only would remove the influence of monitoring well siting and align the results more directly with the households most at risk.</li>
+</ul>
+</section>
+<section id="extending-the-question" class="level4">
+<h4 class="anchored" data-anchor-id="extending-the-question">Extending the question</h4>
+<ul>
+<li><strong>Who is exposed</strong> – Adding household income would shift the focus from what drives contamination to who bears the risk. Households that rely on domestic wells and cannot afford regular testing or treatment may face the greatest exposure, making this an important equity question for targeting assistance programs.</li>
+<li><strong>Other contaminants</strong> – GAMA records results for many contaminants in a consistent format, so this framework could be applied to others. However, each contaminant has different sources and health thresholds, so the DAG would need to be rethought.</li>
+</ul>
 </section>
 </section>
-<section id="conclusion" class="level2">
-<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<section id="conclusion" class="level3">
+<h3 class="anchored" data-anchor-id="conclusion">Conclusion</h3>
+<p>The clearest finding is that agricultural land cover is associated with higher odds of a well exceeding the EPA’s nitrate standard (odds ratio = 1.47; 95% CI: 1.04–2.03), even after accounting for depth and well type. Although initial exploration suggested nitrate decreases with depth, there was no clear evidence of a depth effect once well type was included, likely because domestic wells tend to be deeper than monitoring wells. These results support prioritizing nitrate testing and outreach for domestic well owners in agricultural areas.</p>
+</section>
 </section>
 <section id="data-access" class="level2">
 <h2 class="anchored" data-anchor-id="data-access">Data Access</h2>
