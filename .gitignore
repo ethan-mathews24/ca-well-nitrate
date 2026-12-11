@@ -5,6 +5,9 @@ data/
 README.html
 README_files/
 
+# DS Store 
+.DS_Store
+
 /.quarto/
 
 # History files
