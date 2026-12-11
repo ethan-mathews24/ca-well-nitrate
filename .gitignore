@@ -1,6 +1,10 @@
 # Data
 data/
 
+# Read me docs
+README.html
+README_files/
+
 /.quarto/
 
 # History files

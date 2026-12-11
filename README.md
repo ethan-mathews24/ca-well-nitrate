@@ -83,15 +83,13 @@ The [`reports`](reports/) folder contains a Quarto markdown file that contains a
 
 The `01_clean_data.R` script is cleaning and wrangling the data. This script acts as the intermediate connection that will populate the `output` folder with a .csv of the cleaned data from the analysis.  
 
-The `scratch.R` file is where all of the pre-analysis and spaghetti code took place. This is a brief insight into my workflow and how I approached the final steps of the analysis. 
+The `scratch.qmd` file is where all of the pre-analysis and spaghetti code took place. This is a brief insight into my workflow and how I approached the final steps of the analysis. 
 
 
 
 ## Results
 
-The below graph shows ...
-
-![]()
+![](images/final.png)
 
 
 
@@ -117,8 +115,8 @@ A data dictionary describing the GAMA fields is available by request from the GA
 
 Land cover data comes from the [Multi-Resolution Land Characteristics (MRLC) Consortium](https://www.mrlc.gov/data), maintained by a group of federal agencies who coordinate and generate consistent and relevant land cover information at the national scale for a wide variety of environmental, land management and modeling applications. 
 
-= **Data Used** Land Cover (CONUS)
-= **Accessed** November 23, 2026
+- **Data Used** Land Cover (CONUS)
+- **Accessed** November 23, 2026
 - **File(s)** `data/Annual_NLCD_LndCov_2025_CU_C1V2/Annual_NLCD_LndCov_2025_CU_C1V2.tif`
 - **To Reproduce**
   1. In the Product panel, select **"Land Cover"**

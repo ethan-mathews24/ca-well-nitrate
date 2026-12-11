@@ -411,12 +411,8 @@ tm_title("Nitrate Exceedance in California Domestic and Monitoring Wells")
 ```{r}
 sum(wells_sf$WELL_CAT == "Domestic")
 sum(wells_sf$WELL_CAT == "Monitoring")
-
 ```
 
-```{r}
-
-```
 
 
 ## 2. Causal relationships

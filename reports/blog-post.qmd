@@ -1,6 +1,5 @@
 ---
-title: "EDS 222: Final Blog Post"
-subtitle: "Analyzing Nitrate Contamination in California Groundwater Wells"
+title: "Analyzing Nitrate Contamination in California Groundwater Wells"
 date: today
 author: "Ethan Mathews"
 format:
@@ -40,9 +39,7 @@ The health risk falls hardest on infants. High nitrate levels can cause methemog
 
 
 ### Approach
-Most nitrate studies focus on average concentrations, but averages don't tell a well owner or regulator what matters most: whether water is safe to drink. This analysis instead models the *probability* that a well exceeds the EPA's 10 mg/L standard, which connects directly to health risk and to decisions about where to prioritize testing.
-
-Many factors influence nitrate levels, so choosing which variables to include matters as much as the model itself. The DAG in the previous section guides that choice because it aids in identifying which variables to account for in order to isolate the association between agricultural land cover and nitrate exceedance, and which unmeasured factors could bias the results.
+Most nitrate studies focus on average concentrations, but averages don't tell a well owner or regulator what matters most: whether water is safe to drink. This analysis instead models the *probability* that a well exceeds the EPA's 10 mg/L standard, which connects directly to health risk and to decisions about where to prioritize testing. The DAG in the previous section guides that choice because it aids in identifying which variables to account for in order to isolate the association between agricultural land cover and nitrate exceedance. This step is crucial because unmeasured factors could bias the results.
 
 
 
@@ -80,6 +77,8 @@ library(lubridate)       # Date and time handling
 library(sf)              # Spatial data handling
 library(tmap)            # Thematic mapping
 library(terra)           # Raster data processing
+library(broom)           # Organized data frame
+library(knitr)           # Table creation 
 
 # Load in GAMA data
 df <- read_csv('data/GAMA_wells/WELL_NO3N.csv')
@@ -131,11 +130,11 @@ df_clean <- df |>
     YEAR = as.integer(year(DATE)),
     MONTH = as.integer(month(DATE)),
     DEPTH_MISSING = is.na(GM_WELL_DEPTH_FT) | GM_WELL_DEPTH_FT <= 0,
-    NON_RECORD = GM_RESULT_MODIFIER %in% c("NA", ">")
+    NON_RECORD = GM_RESULT_MODIFIER %in% c("ND", "<")
   )
 ```
 
-Next, I removed missing and invalid values that could cause errors later in the analysis. Results flagged as non-records were set to 0, wells with missing or invalid depths (≤ 0 ft) were removed, any remaining missing results were dropped, and the data were limited to samples collected from 2010 through 2025.
+Next, I removed missing and invalid values that could cause errors later in the analysis. Results flagged as non-records were set to 0, wells with missing or invalid depths (≤ 0 ft) were removed, any remaining missing results were dropped, and the data were limited to samples collected from 2010 through 2025. Including the true/false non-record assumption was based off of the data dictionary the agency provided. It determines that if `GM_RESULT_MODIFIER` has a `<`, then the actual value is known to be less than the value shown (it is also used for non-detects in some datasets). To be safe from inaccurate reportings, I made the decision to exclude these from the aanlysis.
 
 ```{r}
 #| message: false
@@ -202,11 +201,13 @@ Since the GAMA dataset is now clean, the next step is to add the spatial compone
 #| warning: false
 #| results: hide
 
+# Initial cleaning
 wells_sf <- gw_wells |>
   drop_na(LAT, LON) |>
   st_as_sf(coords = c("LON", "LAT"), crs = 4269) |>
   st_transform(3310)
 
+# Create a bounding box with a geometry
 ca_bbox <- st_bbox(
   c(xmin = -124.410607, ymin = 32.534231, xmax = -114.134458, ymax = 42.009659),
   crs = st_crs(4326)
@@ -214,15 +215,19 @@ ca_bbox <- st_bbox(
   st_as_sfc() |>
   st_transform(crs = st_crs(land_df))
 
+# Crop the raster from a vectorized bouding box
 ca_land <- crop(land_df, vect(ca_bbox))
 
+# Reproject it to match CRS
 ca_land <- project(ca_land, "EPSG:3310", method = "near")
 
+# Extract cell values from raster
 land_cover <- extract(ca_land, vect(wells_sf))
 
-
+# Creating an vector is land type classifications
 ag_classes <- c("Pasture/Hay", "Cultivated Crops", "Grassland/Herbaceous")
 
+# Clean dataframe for plotting 
 wells_sf <- wells_sf |>
   mutate(
     land_cover_class = as.character(land_cover[["NLCD Land Cover Class"]]),
@@ -237,6 +242,7 @@ wells_sf <- wells_sf |>
 
 ```
 
+The NLCD classifies land cover into 16 classes across the contiguous United States. For this analysis, I grouped them into two categories, agricultural and non-agricultural. Within this land classification dataset, there are two classes clearly represent agricultural land, Pasture/Hay (class 81), where livestock are grazed or hay is grown, and Cultivated Crops (class 82), where crops are grown and fertilizer is applied. I also counted Grassland/Herbaceous (class 71) as agricultural. According to the USGS's NLCD class definitions, class 71 areas are not intensively managed (for example, they are not tilled) but can be used for grazing (USGS, 2024). Since NLCD can't tell whether livestock are present in these areas, leaving grassland out could misclassify grazing land as non-agriculutral.
 
 ## Results
 
@@ -262,13 +268,12 @@ ggplot(gw_wells, aes(x = DEPTH_FT, y = NITRATE_AVG, color = WELL_CAT)) +
    color = "Well Category")
 ```
 
-Figure 1 shows that both nitrate concentrations and well depths are strongly right-skewed: most wells are shallow and have low nitrate, with a long tail of high values. The two well types are also very unbalanced. Monitoring wells make up 7,071 of the 7,642 wells (about 93%), and because monitoring wells are often placed near known or suspected contamination, they may not represent typical groundwater conditions.
+Figure 1 shows that both nitrate concentrations and well depths are strongly right-skewed: most wells are shallow and have low nitrate, with a long tail of high values. The two well types are also very unbalanced. Monitoring wells make up 7,318 of the 8,095 wells (about 90%), and because monitoring wells are often placed near known or suspected contamination, they may not represent typical groundwater conditions.
 
 The figure also suggests that nitrate decreases with depth, which is consistent with nitrate entering groundwater from the surface through fertilizer and manure and moving downward over time. However, domestic wells tend to be deeper than monitoring wells, so part of this pattern may reflect differences between well types. This overlap is one reason both depth and well type are included in the model. 
 
-
 ### Data Modeling 
-To prepare the data for modeling, I kept only the variables needed for the analysis and removed wells with missing well category, depth, land cover, or nitrate values. I also removed wells with a recorded depth of 0 ft. A well depth of 0 ft isn't physically meaningful, and because GAMA combines data from many agencies with different reporting practices, these entries are likely placeholders or data entry errors. Removing them reduces the risk of including inaccurate observations. These steps removed 1,475 wells, leaving 6,167 wells for analysis. 
+To prepare the data for modeling, I kept only the variables needed for the analysis and removed wells with missing well category, depth, land cover, or nitrate values. I also removed wells with a recorded depth of 0 ft. A well depth of 0 ft isn't physically meaningful, and because GAMA combines data from many agencies with different reporting practices, these entries are likely placeholders or data entry errors. Removing them reduces the risk of including inaccurate observations.
 
 ```{r}
 #| warning: false
@@ -312,7 +317,6 @@ ggplot(model_df, aes(x = DEPTH_FT, y = EXCEED_EPA, color = LAND_USE)) +
   coord_cartesian(xlim = c(0, 1800)) + 
   
   scale_y_continuous(breaks = c(0, 1), labels = c("No", "Yes")) +
-
 
   theme_bw()
 ```
@@ -358,35 +362,36 @@ summary(well_glm)
 Model Output:
 
 ```{r}
-#| fig-cap: "Table 1. Summary statistics of the model" 
+#| fig-cap: "Table 1. Coefficient tabel of the model" 
 broom::tidy(well_glm, exponentiate = TRUE, conf.int = TRUE) |>
   knitr::kable(digits = 3)
 ```
 
 #### **Interpretation:**
-**Agriculture Land Cover** - When holding well depth and well category constant, wells in agriculture land cover have about a 47% higher odds of exceeding 10 mg/L than wells in non-agriculture land cover. The confidence interval excludes 1, so at $\alpha$ = 0.05, we have evidence to reject the null hypothesis. 
+**Agriculture Land Cover** - When holding well depth and well category constant, wells in agriculture land cover have about a 58% higher odds of exceeding 10 mg/L than wells in non-agriculture land cover. The confidence interval excludes 1, so at $\alpha$ = 0.05, we have evidence to reject the null hypothesis. 
 
-**Well Depth** - Based on the model results, there is no clear evidence (p-value > 0.05) of a depth effect once land cover type and well category are accounted for. This is interesting when considering Figure 1 since it suggests that nitrate drops with and increase in depth. However, a likely explanation of this could be because domestic wells are typically drilled deeper than monitoring wells, when well type is included in the model, well depth does not have as much of an effect on nitrate exceedance.   
+**Well Depth** - Based on the model results, there is no clear evidence (p-value = 0.307) of a depth effect once land cover type and well category are accounted for. The model suggests that every additional 100 feet of depth is associated with approximately 2% lower odds of exceeding 10 mg/L. This is interesting when considering Figure 1, since it also suggests that nitrate decreases with an increase in depth. However, regional confounding could potentially influence this relationship. For example, wells in agricultural regions such as the Central Valley may have different depths and nitrate contamination patterns than wells in other regions. 
 
-**Monitoring Well** - When holding land cover and well depth constant, monitoring wells have about an 81% higher odds of exceeding nitrate than domestic wells. This however does fit the assumption that monitoring wells are often placed near known or suspected sources of contamination. 
+**Monitoring Well** - When holding land cover and well depth constant, monitoring wells have about a 71% higher odds of exceeding nitrate than domestic wells. The p-value is less than 0.001, indicating statistically significant evidence of an association between well category and nitrate exceedance. Therefore, we reject the null hypothesis. This fits the assumption that monitoring wells are often placed near known or suspected sources of contamination. 
 
 
 
 ### Plot the model 
-To visualize the model, I created a prediction grid covering the observed range of well depths (up to 1,800 ft) for every combination of land cover and well type. The model then predicts the probability of exceedance at each point in the grid, which allows the results to be drawn as smooth lines. Confidence intervals were calculated on the log-odds scale and then converted to probabilities, which keeps them between 0 and 1.
+To visualize the model, I created a prediction grid covering the observed range of well depths (up to  1800 ft) for every combination of land cover and well type. The model then predicts the probability of exceedance at each point in the grid, which allows the results to be drawn as smooth lines. Confidence intervals were calculated on the log-odds scale and then converted to probabilities, which keeps them between 0 and 1.
 
 ```{r}
 #| warning: false
 #| message: false
 
+# Create a prediction grid
 predict_grid <- expand_grid(
-  DEPTH_FT = seq(min(model_df$DEPTH_FT), min(max(model_df$DEPTH_FT), 1800), length.out = 200),
+  DEPTH_FT = seq(min(model_df$DEPTH_FT), 1800, length.out = 200),
   LAND_USE = factor(levels(model_df$LAND_USE), levels = levels(model_df$LAND_USE)),
   WELL_CAT = factor(levels(model_df$WELL_CAT), levels = levels(model_df$WELL_CAT))
 ) |>
   mutate(DEPTH_100FT = DEPTH_FT / 100)
 
-# predict on the link (log-odds) scale
+# Predict on the link (log-odds) scale
 pred <- predict(
   well_glm,
   newdata = predict_grid,
@@ -394,7 +399,7 @@ pred <- predict(
   se.fit = TRUE
 )
 
-# convert log-odds to probabilities
+# Convert log-odds to probabilities
 predict_grid <- predict_grid |>
   mutate(
     prob  = plogis(pred$fit),
@@ -414,25 +419,36 @@ ggplot() +
 
   geom_point(
     data = model_df,
-    aes(x = DEPTH_FT, y = EXCEED_EPA, color = LAND_USE),
-    position = position_jitter(height = 0.2, width = 0),
-    shape = 21,
-    alpha = 0.5
+    aes( 
+      x = DEPTH_FT, 
+      y = EXCEED_EPA, 
+      color = LAND_USE),
+      position = position_jitter(height = 0.2, width = 0),
+      shape = 21,
+      alpha = 0.5
   ) +
 
   geom_ribbon(
     data = predict_grid,
-    aes(x = DEPTH_FT, ymin = lower, ymax = upper, fill = LAND_USE),
-    alpha = 0.3
+    aes(
+      x = DEPTH_FT, 
+      ymin = lower, 
+      ymax = upper, 
+      fill = LAND_USE), 
+      alpha = 0.3
   ) +
 
   geom_line(
     data = predict_grid,
-    aes(x = DEPTH_FT, y = prob, color = LAND_USE),
-    linewidth = 1.5
+    aes(
+      x = DEPTH_FT, 
+      y = prob, 
+      color = LAND_USE), 
+      linewidth = 1.5
   ) +
 
   facet_wrap(~ WELL_CAT) +
+
   labs(
     title = "Predicted probability of nitrate exceedance",
     x = "Well Depth (ft)",
@@ -456,7 +472,7 @@ ggplot() +
 
 
 ### Interpreting the Plot Results
-Holding depth and well type constant, wells in agricultural land cover had higher odds of exceeding the 10 mg/L standard than wells in non-agricultural land cover. Because the confidence interval does not include 1, the data provides evidence against the null hypothesis that land cover is not associated with exceedance. The confidence ribbons are noticeably wider for domestic wells because they make up only a small share of the dataset, so their predictions are less certain.
+Holding depth and well type constant, wells in agricultural land cover had higher odds of exceeding the 10 mg/L standard than wells in non-agricultural land cover. Because the confidence interval does not include 1 and the p-value < 0.05, the data provides evidence against the null hypothesis that land cover is not associated with exceedance. The confidence ribbons are noticeably wider for domestic wells because they make up only a small share of the dataset, so their predictions are less certain.
 
 
 ## Discussion 
@@ -470,7 +486,7 @@ While this analysis provides a useful estimate of the factors associated with we
 2. **Time lag between land use and nitrate** – Nitrate can take years to decades to travel from the surface to the depth of a well, so the nitrate measured today may reflect land use from long ago. This analysis pairs well samples from 2010–2025 with 2025 land cover, which assumes that land cover was stable over that period and that recent land use drives current nitrate levels. Wells in areas that were recently converted from agriculture, or recently converted to it, may be misclassified.
 
 #### Data limitations
-3. **Monitoring well siting** – Monitoring wells make up about 93% of the dataset, and they are often installed near known or suspected contamination. This likely explains why monitoring wells had higher odds of exceedance than domestic wells (odds ratio = 1.81), and it means the sample does not represent typical groundwater conditions.
+3. **Monitoring well siting** – Monitoring wells make up about 90% of the dataset, and they are often installed near known or suspected contamination. This likely explains why monitoring wells had higher odds of exceedance than domestic wells (odds ratio = 1.71), and it means the sample does not represent typical groundwater conditions.
 
 4. **Averaging samples over time** – Each well's samples were averaged into a single value, and wells differ widely in how many times they were sampled. A well that averages below 10 mg/L could still exceed the standard in individual samples, and averages based on only one or two samples are much less certain than those based on many.
 
@@ -479,7 +495,7 @@ While this analysis provides a useful estimate of the factors associated with we
 #### Model limitations
 6. **Independence of observations** – Logistic regression assumes each well is independent, but nearby wells often draw from the same aquifer and are likely to have similar nitrate levels. This spatial correlation can make confidence intervals narrower than they should be, overstating confidence in the results.
 
-7. **Simplifying nitrate to exceed or not exceed** – Converting nitrate concentrations into a yes/no outcome discards information. A  well averaging 9.9 mg/L is treated the same as one averaging 0.1 mg/L.
+7. **Simplifying nitrate to exceed or not exceed** – Converting nitrate concentrations into a yes/no outcome discards information. A well averaging 9.9 mg/L is treated the same as one averaging 0.1 mg/L.
 
 8. **Statewide scope** – California's regions differ widely in geology, farming practices, and groundwater conditions. A single statewide estimate may hide very different relationships in places like the Central Valley, the coast, and the desert.
 
@@ -491,12 +507,16 @@ This analysis provides a foundation that could be strengthened and extended in s
 
 #### Improving the current model
 - **Adding geology** – Including soil or geologic data would address the most important unmeasured confounder identified in the DAG and clarify how much of the agricultural association reflects land cover itself.
+
 - **Using buffers instead of single points** – Summarizing land cover within a buffer around each well would better represent the surrounding land that contributes to its groundwater.
+
 - **Modeling regional differences** – Rather than running separate analyses for each county, a multilevel model with county as a grouping level could estimate how the agricultural association varies across regions, such as the Central Valley, one of the most productive agricultural regions in the country.
+
 - **Focusing on domestic wells** – Repeating the analysis with domestic wells only would remove the influence of monitoring well siting and align the results more directly with the households most at risk.
 
 #### Extending the question
 - **Who is exposed** – Adding household income would shift the focus from what drives contamination to who bears the risk. Households that rely on domestic wells and cannot afford regular testing or treatment may face the greatest exposure, making this an important equity question for targeting assistance programs.
+
 - **Other contaminants** – GAMA records results for many contaminants in a consistent format, so this framework could be applied to others. However, each contaminant has different sources and health thresholds, so the DAG would need to be rethought. 
 
 ### Conclusion
