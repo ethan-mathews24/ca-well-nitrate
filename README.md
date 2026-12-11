@@ -20,15 +20,20 @@ Read the blog post [HERE](https://ethan-mathews24.github.io/ca-well-nitrate/repo
 
 ## Package Dependencies
 
-* `tidyverse` 
+* `tidyverse`        # Data manipulation and visualization
 
-* `here`
+* `lubridate`        # Date and time handling
 
-* `terra`
+* `sf`               # Spatial data handling
 
-* `sf`
+* `tmap`             # Thematic mapping
 
-* `fs` 
+* `terra`            # Raster data processing
+
+* `broom`            # Organize data frame
+
+* `knitr`            # Table creation 
+
 
 
 
@@ -83,7 +88,7 @@ The [`reports`](reports/) folder contains a Quarto markdown file that contains a
 
 The `01_clean_data.R` script is cleaning and wrangling the data. This script acts as the intermediate connection that will populate the `output` folder with a .csv of the cleaned data from the analysis.  
 
-The `scratch.qmd` file is where all of the pre-analysis and spaghetti code took place. This is a brief insight into my workflow and how I approached the final steps of the analysis. 
+The `scratch.qmd` file is where all of the pre-analysis and spaghetti code took place. This is a very unorganized, but brief, insight into my workflow and how I approached the final steps of the analysis. 
 
 
 
